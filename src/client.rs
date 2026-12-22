@@ -11,7 +11,7 @@ pub struct XhsClient {
 impl XhsClient {
     pub fn new() -> Result<Self> {
         let cookie_store = Arc::new(Jar::default());
-        // Configure the client with a standard browser User-Agent
+        // 配置标准的浏览器 User-Agent
         let client = Client::builder()
             .cookie_store(true)
             .cookie_provider(cookie_store.clone())

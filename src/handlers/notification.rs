@@ -1,6 +1,6 @@
-//! Notification HTTP Handlers
-//! 
-//! Handles: mentions, connections, likes
+//! 通知相关 HTTP 处理器
+//!
+//! 处理：mentions、connections、likes
 
 use axum::{
     extract::State,
@@ -13,11 +13,11 @@ use crate::api;
 use crate::server::AppState;
 
 // ============================================================================
-// Handlers
+// 处理器
 // ============================================================================
 
 /// 通知页-评论和@
-/// 
+///
 /// 获取评论和@通知列表，支持分页
 #[utoipa::path(
     get,
@@ -48,7 +48,7 @@ pub async fn mentions_handler(
 }
 
 /// 通知页-新增关注
-/// 
+///
 /// 获取新增关注通知列表，支持分页
 #[utoipa::path(
     get,
@@ -79,7 +79,7 @@ pub async fn connections_handler(
 }
 
 /// 通知页-赞和收藏
-/// 
+///
 /// 获取赞和收藏通知列表，支持分页
 #[utoipa::path(
     get,

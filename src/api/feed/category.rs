@@ -10,10 +10,10 @@ use crate::{
     server::AppState,
 };
 
-/// Get feed for specific category (页面-主页发现-频道)
-/// Path param: category (e.g., "fashion", "food", "travel")
-/// 
-/// 用户可自定义分页参数 (cursor_score, note_index 等)
+/// 获取指定频道的内容流（页面-主页发现-频道）
+/// 路径参数: category（如 "fashion"、"food"、"travel"）
+///
+/// 用户可自定义分页参数（cursor_score、note_index 等）
 /// 完整分页规则请参阅 doc/homefeed_pagination.md
 #[utoipa::path(
     post,
@@ -33,12 +33,9 @@ use crate::{
 pub async fn get_category_feed(
     State(state): State<Arc<AppState>>,
     Path(category): Path<String>,
-    Json(mut req): Json<HomefeedRequest>,
+    Json(req): Json<HomefeedRequest>,
 ) -> impl axum::response::IntoResponse {
-    // Map category to correct format
-    req.category = map_category(&category);
-    
-    match get_feed_internal(&state.api, &category, req).await {
+    match fetch_category_feed(&state.api, &category, req).await {
         Ok(data) => Json(data).into_response(),
         Err(e) => Json(serde_json::json!({
             "code": -1,
@@ -49,7 +46,19 @@ pub async fn get_category_feed(
     }
 }
 
-/// Map path category to XHS category format
+/// 获取指定频道的内容流（供 MCP 等非 HTTP 调用复用）
+pub async fn fetch_category_feed(
+    api: &XhsApiClient,
+    category: &str,
+    mut req: HomefeedRequest,
+) -> anyhow::Result<HomefeedResponse> {
+    // 将 URL 中的频道名映射到内部格式
+    req.category = map_category(category);
+
+    get_feed_internal(api, category, req).await
+}
+
+/// 将路径中的 category 映射为 XHS 后端使用的 category 格式
 fn map_category(category: &str) -> String {
     if category == "recommend" {
         "homefeed_recommend".to_string()
@@ -63,17 +72,17 @@ async fn get_feed_internal(
     category: &str,
     req: HomefeedRequest,
 ) -> anyhow::Result<HomefeedResponse> {
-    // Construct signature key: home_feed_fashion, home_feed_food, etc.
+    // 构造签名键：home_feed_fashion、home_feed_food 等
     let signature_key = if category == "recommend" {
         "home_feed_recommend".to_string()
     } else {
         format!("home_feed_{}", category)
     };
 
-    // Serialize user request to payload
+    // 把用户请求序列化为 payload
     let payload = serde_json::to_value(&req)?;
-    
-    // Use post_with_payload to sign and send with user-provided payload
+
+    // 使用 post_with_payload：携带用户提供的 payload 完成签名与发送
     let text = api.post_with_payload(&signature_key, payload).await?;
     let feed_resp: HomefeedResponse = serde_json::from_str(&text)?;
     Ok(feed_resp)

@@ -2,32 +2,32 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
-/// User credentials captured from browser login
+/// 从浏览器登录捕获的用户凭据
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UserCredentials {
-    /// XHS user ID
+    /// XHS 用户 ID
     pub user_id: String,
-    
-    /// All captured cookies as key-value pairs
-    /// Key cookies: a1, web_session, webId, gid, xsecappid
+
+    /// 捕获到的全部 cookies（键值对）
+    /// 关键 cookie：a1、web_session、webId、gid、xsecappid
     pub cookies: HashMap<String, String>,
-    
-    /// The x-s-common header value captured from network requests (Optional in Pure Algo mode)
+
+    /// 从网络请求中捕获的 x-s-common 头值（纯算法模式下可选）
     #[serde(default)]
     pub x_s_common: Option<String>,
-    
-    /// When these credentials were first created
+
+    /// 凭据首次创建时间
     pub created_at: DateTime<Utc>,
-    
-    /// When these credentials were last updated
+
+    /// 凭据最近一次更新时间
     pub updated_at: DateTime<Utc>,
-    
-    /// Whether these credentials are currently valid
+
+    /// 当前凭据是否有效
     pub is_valid: bool,
 }
 
 impl UserCredentials {
-    /// Create new credentials
+    /// 创建新凭据
     pub fn new(user_id: String, cookies: HashMap<String, String>, x_s_common: Option<String>) -> Self {
         let now = Utc::now();
         Self {
@@ -39,8 +39,8 @@ impl UserCredentials {
             is_valid: true,
         }
     }
-    
-    /// Get cookies as a single string for HTTP headers
+
+    /// 把 cookies 拼成单个字符串，供 HTTP 头使用
     pub fn cookie_string(&self) -> String {
         self.cookies
             .iter()
@@ -48,63 +48,23 @@ impl UserCredentials {
             .collect::<Vec<_>>()
             .join("; ")
     }
-    
-    /// Check if credentials might be expired (older than 7 days)
+
+    /// 检查凭据是否可能已过期（超过 7 天）
     pub fn is_potentially_expired(&self) -> bool {
         let now = Utc::now();
         let age = now.signed_duration_since(self.updated_at);
         age.num_days() > 7
     }
-    
-    /// Mark credentials as invalid
+
+    /// 把凭据标记为失效
     pub fn invalidate(&mut self) {
         self.is_valid = false;
         self.updated_at = Utc::now();
     }
-    
-    /// Refresh the updated_at timestamp
+
+    /// 更新 updated_at 时间戳
     pub fn touch(&mut self) {
         self.updated_at = Utc::now();
     }
-}
-
-/// API endpoint signature (legacy, kept for compatibility)
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ApiSignature {
-    /// Endpoint name (e.g., "user_me", "search_trending")
-    pub endpoint: String,
-    
-    /// x-s header value
-    pub x_s: String,
-    
-    /// x-t header value (timestamp)
-    pub x_t: String,
-    
-    /// x-s-common header value
-    pub x_s_common: String,
-    
-    /// x-b3-traceid header value
-    pub x_b3_traceid: String,
-    
-    /// x-xray-traceid header value
-    pub x_xray_traceid: String,
-    
-    /// HTTP method (GET, POST)
-    #[serde(default)]
-    pub method: Option<String>,
-    
-    /// POST request body (for signature binding)
-    #[serde(default)]
-    pub post_body: Option<String>,
-    
-    /// Full request URL (for GET requests with query params)
-    #[serde(default)]
-    pub request_url: Option<String>,
-    
-    /// When this signature was captured
-    pub captured_at: DateTime<Utc>,
-    
-    /// Whether this signature is currently valid
-    pub is_valid: bool,
 }
 

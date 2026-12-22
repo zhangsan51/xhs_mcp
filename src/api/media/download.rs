@@ -1,8 +1,9 @@
-//! Media Download API
+//! 媒体下载接口
 //!
-//! Downloads media files (video/image) to local storage
+//! 把视频/图片下载到本地
 
 use anyhow::{Result, anyhow};
+use rmcp::schemars::{self, JsonSchema};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use std::path::Path;
@@ -11,12 +12,13 @@ use tokio::io::AsyncWriteExt;
 
 /// 媒体下载请求参数
 #[derive(Debug, Clone, Deserialize, Serialize, ToSchema)]
+#[derive(JsonSchema)]
 pub struct DownloadRequest {
-    /// 媒体文件 URL (必填)
-    /// 支持 xhscdn.com 域名的视频和图片
+    /// 媒体文件 URL（必填）
+    /// 支持 xhscdn.com 域名下的视频和图片
     pub url: String,
-    /// 保存路径 (必填)
-    /// 例如: "./downloads/video.mp4"
+    /// 保存路径（必填）
+    /// 示例："./downloads/video.mp4"
     pub save_path: String,
 }
 
@@ -35,13 +37,13 @@ pub struct DownloadResponse {
 pub struct DownloadData {
     /// 保存的文件路径
     pub saved_path: String,
-    /// 文件大小 (bytes)
+    /// 文件大小（bytes）
     pub file_size: u64,
-    /// 内容类型 (如 video/mp4, image/jpeg)
+    /// 内容类型（如 video/mp4、image/jpeg）
     pub content_type: String,
 }
 
-/// 允许的 CDN 域名白名单
+/// 允许使用的 CDN 域名白名单
 const ALLOWED_DOMAINS: &[&str] = &[
     "xhscdn.com",
     "xiaohongshu.com",
@@ -49,9 +51,9 @@ const ALLOWED_DOMAINS: &[&str] = &[
 
 /// 下载媒体文件到本地
 ///
-/// 支持视频和图片的下载
+/// 支持视频和图片
 pub async fn download_media(req: DownloadRequest) -> Result<DownloadResponse> {
-    // 验证 URL 域名白名单
+    // 校验 URL 域名白名单
     if !is_url_allowed(&req.url) {
         return Ok(DownloadResponse {
             success: false,
@@ -59,7 +61,7 @@ pub async fn download_media(req: DownloadRequest) -> Result<DownloadResponse> {
             data: None,
         });
     }
-    
+
     // 确保保存目录存在
     let save_path = Path::new(&req.save_path);
     if let Some(parent) = save_path.parent() {
@@ -68,12 +70,12 @@ pub async fn download_media(req: DownloadRequest) -> Result<DownloadResponse> {
                 .map_err(|e| anyhow!("Failed to create directory: {}", e))?;
         }
     }
-    
-    // 创建 HTTP 客户端
+
+    // 构造 HTTP 客户端
     let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(300)) // 5分钟超时
+        .timeout(std::time::Duration::from_secs(300)) // 5 分钟超时
         .build()?;
-    
+
     // 发送下载请求
     let response = client
         .get(&req.url)
@@ -85,7 +87,7 @@ pub async fn download_media(req: DownloadRequest) -> Result<DownloadResponse> {
         .send()
         .await
         .map_err(|e| anyhow!("Failed to download: {}", e))?;
-    
+
     // 检查响应状态
     if !response.status().is_success() {
         return Ok(DownloadResponse {
@@ -94,36 +96,36 @@ pub async fn download_media(req: DownloadRequest) -> Result<DownloadResponse> {
             data: None,
         });
     }
-    
-    // 获取内容类型
+
+    // 取内容类型
     let content_type = response
         .headers()
         .get("content-type")
         .and_then(|v| v.to_str().ok())
         .unwrap_or("application/octet-stream")
         .to_string();
-    
-    // 获取文件内容
+
+    // 取文件内容
     let bytes = response.bytes().await
         .map_err(|e| anyhow!("Failed to read response body: {}", e))?;
-    
+
     let file_size = bytes.len() as u64;
-    
+
     // 写入文件
     let mut file = fs::File::create(&req.save_path).await
         .map_err(|e| anyhow!("Failed to create file: {}", e))?;
-    
+
     file.write_all(&bytes).await
         .map_err(|e| anyhow!("Failed to write file: {}", e))?;
-    
+
     file.flush().await
         .map_err(|e| anyhow!("Failed to flush file: {}", e))?;
-    
+
     tracing::info!(
-        "[MediaDownload] Downloaded {} -> {} ({} bytes)", 
+        "[MediaDownload] Downloaded {} -> {} ({} bytes)",
         req.url, req.save_path, file_size
     );
-    
+
     Ok(DownloadResponse {
         success: true,
         msg: None,

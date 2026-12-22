@@ -1,5 +1,5 @@
-// Notification API module
-// Handles mentions, connections and likes endpoints
+// 通知相关接口模块
+// 处理 mentions、connections、likes 三个端点
 
 pub mod mentions;
 pub mod connections;

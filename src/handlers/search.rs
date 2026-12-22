@@ -1,6 +1,6 @@
-//! Search-related HTTP Handlers
-//! 
-//! Handles: trending, recommend, notes, onebox, filter, usersearch
+//! 搜索相关 HTTP 处理器
+//!
+//! 处理：trending、recommend、notes、onebox、filter、usersearch
 
 use axum::{
     extract::{State, Query},
@@ -8,6 +8,7 @@ use axum::{
     Json,
 };
 use std::sync::Arc;
+use rmcp::schemars::{self, JsonSchema};
 
 use crate::api;
 use crate::server::AppState;
@@ -21,26 +22,28 @@ use crate::models::search::{
 };
 
 // ============================================================================
-// Query Parameter Structs
+// 查询参数结构
 // ============================================================================
 
 #[derive(serde::Deserialize, utoipa::IntoParams)]
+#[derive(JsonSchema)]
 pub struct SearchParams {
     pub keyword: String,
 }
 
 #[derive(serde::Deserialize, utoipa::IntoParams)]
+#[derive(JsonSchema)]
 pub struct SearchFilterParams {
     pub keyword: String,
     pub search_id: String,
 }
 
 // ============================================================================
-// Handlers
+// 处理器
 // ============================================================================
 
 /// 猜你想搜
-/// 
+///
 /// 获取小红书首页搜索框的热门搜索推荐词
 #[utoipa::path(
     get,
@@ -65,8 +68,8 @@ pub async fn query_trending_handler(
     }
 }
 
-/// 搜索推荐 (联想词)
-/// 
+/// 搜索推荐（联想词）
+///
 /// 根据关键词获取搜索建议
 #[utoipa::path(
     get,
@@ -96,7 +99,7 @@ pub async fn search_recommend_handler(
 }
 
 /// 搜索笔记
-/// 
+///
 /// 获取关键词搜索的笔记列表
 #[utoipa::path(
     post,
@@ -124,7 +127,7 @@ pub async fn search_notes_handler(
 }
 
 /// 搜索 OneBox
-/// 
+///
 /// 获取搜索聚合信息
 #[utoipa::path(
     post,
@@ -152,7 +155,7 @@ pub async fn search_onebox_handler(
 }
 
 /// 搜索筛选器
-/// 
+///
 /// 获取搜索筛选选项
 #[utoipa::path(
     get,
@@ -182,7 +185,7 @@ pub async fn search_filter_handler(
 }
 
 /// 搜索用户
-/// 
+///
 /// 搜索小红书用户
 #[utoipa::path(
     post,

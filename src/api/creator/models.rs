@@ -1,29 +1,32 @@
-//! Creator Center API Models
+//! 创作者中心接口的请求/响应模型
+use rmcp::schemars::{self, JsonSchema};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use utoipa::ToSchema;
 
-/// Request body for creating Creator QR Code
+/// 创建创作者中心二维码的请求体
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
+#[derive(JsonSchema)]
 pub struct CreatorQrcodeCreateRequest {
-    /// Guest cookies obtained from /api/creator/auth/guest-init
+    /// 通过 /api/creator/auth/guest-init 获取的游客 cookies
     #[schema(example = json!({"web_session": "xxxxx", "xsecappid": "ugc"}))]
     pub cookies: HashMap<String, String>,
 }
 
-/// Request body for polling Creator QR Code status
+/// 轮询创作者中心二维码状态的请求体
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
+#[derive(JsonSchema)]
 pub struct CreatorQrcodeStatusRequest {
-    /// QR Code ID returned from creation step
+    /// 创建步骤返回的二维码 ID
     #[schema(example = "68c517598657858235023360")]
     pub qr_id: String,
-    
-    /// Guest cookies
+
+    /// 游客 cookies
     #[schema(example = json!({"web_session": "xxxxx", "xsecappid": "ugc"}))]
     pub cookies: HashMap<String, String>,
 }
 
-/// Response for Creator User Info (/api/galaxy/user/info)
+/// 创作者用户信息响应（/api/galaxy/user/info）
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
 pub struct CreatorUserInfo {
     #[serde(rename = "userId")]
@@ -33,17 +36,17 @@ pub struct CreatorUserInfo {
     #[serde(rename = "userAvatar")]
     pub user_avatar: Option<String>,
     pub role: Option<String>,
-    pub permissions: Option<Vec<String>>, 
+    pub permissions: Option<Vec<String>>,
 }
 
-/// Response for Creator Home Info (/api/galaxy/creator/home/personal_info)
+/// 创作者主页信息响应（/api/galaxy/creator/home/personal_info）
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
 pub struct CreatorHomeInfo {
     pub name: Option<String>,
     pub avatar: Option<String>,
     pub follow_count: Option<i32>,
     pub fans_count: Option<i32>,
-    pub faved_count: Option<i32>, 
+    pub faved_count: Option<i32>,
     pub red_num: Option<String>,
     pub personal_desc: Option<String>,
     pub grow_info: Option<CreatorGrowInfo>,

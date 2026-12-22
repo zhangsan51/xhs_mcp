@@ -1,0 +1,4 @@
+- [ ] 更新相关rust 和 python的依赖
+- [ ] 优化注释
+- [ ] 取消 selenium 和 playwright 相关代码，使用drissionpage或者纯rust实现，相关浏览器可以考虑使用 CloakBrowser
+- [ ] 调整当前代码，简化操作，合并到个人 base_api 中

@@ -3,25 +3,26 @@ use axum::{
     response::IntoResponse,
     Json,
 };
+use rmcp::schemars::{self, JsonSchema};
 use serde::Deserialize;
 use std::sync::Arc;
 use crate::server::AppState;
 
 /// 笔记评论页请求参数
-#[derive(Deserialize, utoipa::IntoParams)]
+#[derive(Deserialize, utoipa::IntoParams, JsonSchema)]
 pub struct NotePageParams {
-    /// 笔记 ID (必填)
+    /// 笔记 ID（必填）
     pub note_id: String,
-    /// 分页游标 (可选，首次请求为空)
+    /// 分页游标（可选，首次请求为空）
     #[serde(default)]
     pub cursor: String,
-    /// 置顶评论 ID (可选)
+    /// 置顶评论 ID（可选）
     #[serde(default)]
     pub top_comment_id: String,
-    /// 图片格式 (默认: jpg,webp,avif)
+    /// 图片格式（默认: jpg,webp,avif）
     #[serde(default = "default_image_formats")]
     pub image_formats: String,
-    /// xsec_token (必填)
+    /// xsec_token（必填）
     pub xsec_token: String,
 }
 
@@ -30,14 +31,14 @@ fn default_image_formats() -> String {
 }
 
 /// 笔记评论列表
-/// 
+///
 /// 获取指定笔记的评论列表，支持分页。
 /// 注：此接口仅返回评论内容，如需获取笔记正文请使用 `/api/note/detail`。
-/// 
+///
 /// 参数说明：
-/// - `note_id`: 笔记ID，从笔记URL或Feed中获取
-/// - `cursor`: 分页游标，首次请求为空，后续请求使用上次返回的cursor
-/// - `xsec_token`: 安全令牌，从笔记详情页获取
+/// - `note_id`：笔记ID，从笔记URL或Feed中获取
+/// - `cursor`：分页游标，首次请求为空，后续请求使用上次返回的 cursor
+/// - `xsec_token`：安全令牌，从笔记详情页获取
 #[utoipa::path(
     get,
     path = "/api/note/page",
@@ -54,7 +55,7 @@ pub async fn get_note_page(
     State(state): State<Arc<AppState>>,
     Query(params): Query<NotePageParams>,
 ) -> impl IntoResponse {
-    match get_note_page_internal(&state.api, params).await {
+    match fetch_note_page(&state.api, params).await {
         Ok(data) => Json(data).into_response(),
         Err(e) => Json(serde_json::json!({
             "code": -1,
@@ -65,7 +66,7 @@ pub async fn get_note_page(
     }
 }
 
-async fn get_note_page_internal(
+pub async fn fetch_note_page(
     api: &crate::api::XhsApiClient,
     params: NotePageParams,
 ) -> anyhow::Result<serde_json::Value> {
@@ -78,7 +79,7 @@ async fn get_note_page_internal(
         params.image_formats,
         urlencoding::encode(&params.xsec_token)
     );
-    
+
     // 使用公共模块发送请求
     let text = api.get_with_url("note_page", &url).await?;
     let response: serde_json::Value = serde_json::from_str(&text)?;

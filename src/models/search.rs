@@ -1,3 +1,4 @@
+use rmcp::schemars::{self, JsonSchema};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
@@ -78,7 +79,7 @@ pub struct SugItem {
     pub search_type: Option<String>,
 }
 
-// =================== Search Notes ===================
+// =================== 搜索笔记 ===================
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 #[schema(example = json!({
@@ -99,6 +100,7 @@ pub struct SugItem {
     "geo": "",
     "image_formats": ["jpg", "webp", "avif"]
 }))]
+#[derive(JsonSchema)]
 pub struct SearchNotesRequest {
     pub keyword: String,
     #[serde(default = "default_page")]
@@ -109,15 +111,15 @@ pub struct SearchNotesRequest {
     pub search_id: Option<String>,
     #[serde(default = "default_sort")]
     pub sort: String,
-    /// 笔记类型: 0=综合(默认), 1=图文, 2=视频
+    /// 笔记类型: 0=综合(默认)、1=图文、2=视频
     #[serde(default)]
     pub note_type: i32,
-    /// 扩展筛选标志 (通常为空数组)
+    /// 扩展筛选标记（通常传空数组）
     #[serde(default)]
     pub ext_flags: Vec<serde_json::Value>,
-    /// 筛选条件 (必需字段)
-    /// 
-    /// 包含排序和筛选类型，使用默认值即可
+    /// 筛选条件（必需字段）
+    ///
+    /// 包含排序与筛选类型，使用默认值即可
     #[serde(default = "default_filters")]
     pub filters: Vec<SearchFilterOption>,
     #[serde(default)]
@@ -141,6 +143,7 @@ fn default_filters() -> Vec<SearchFilterOption> {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[derive(JsonSchema)]
 pub struct SearchFilterOption {
     pub tags: Vec<String>,
     #[serde(rename = "type")]
@@ -159,7 +162,7 @@ pub struct SearchNotesResponse {
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct SearchNotesData {
-    /// 搜索会话ID (用于关联 onebox 等后续请求)
+    /// 搜索会话 ID（用于关联 onebox 等后续请求）
     #[serde(default)]
     pub search_id: Option<String>,
     pub has_more: bool,
@@ -167,7 +170,7 @@ pub struct SearchNotesData {
     pub items: Vec<HomefeedItem>,
 }
 
-// =================== Search OneBox ===================
+// =================== 搜索 OneBox ===================
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 #[schema(example = json!({
@@ -176,6 +179,7 @@ pub struct SearchNotesData {
     "biz_type": "web_search_user",
     "request_id": "1234567890-1234567890123"
 }))]
+#[derive(JsonSchema)]
 pub struct SearchOneboxRequest {
     pub keyword: String,
     pub search_id: String,
@@ -190,10 +194,10 @@ pub struct SearchOneboxResponse {
     #[serde(default)]
     pub msg: Option<String>,
     #[serde(default)]
-    pub data: Option<serde_json::Value>, 
+    pub data: Option<serde_json::Value>,
 }
 
-// =================== Search Filter ===================
+// =================== 搜索筛选 ===================
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct SearchFilterResponse {
@@ -229,7 +233,7 @@ pub struct FilterTag {
     pub show_type: Option<i32>,
 }
 
-// =================== Search User ===================
+// =================== 搜索用户 ===================
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct SearchUserRequestBody {
@@ -245,6 +249,7 @@ pub struct SearchUserRequestBody {
     "biz_type": "web_search_user",
     "request_id": "request_id_example"
 }))]
+#[derive(JsonSchema)]
 pub struct SearchUserRequest {
     pub keyword: String,
     pub search_id: Option<String>,
@@ -283,7 +288,7 @@ pub struct SearchUserItem {
     pub name: String,
     pub image: Option<String>,
     #[serde(rename = "fans")]
-    pub fan_count: Option<String>, 
+    pub fan_count: Option<String>,
     pub note_count: Option<i32>,
     pub desc: Option<String>,
     pub red_id: Option<String>,

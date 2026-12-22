@@ -1,6 +1,6 @@
-//! Feed HTTP Handlers
-//! 
-//! Handles: homefeed/recommend
+//! Feed 相关 HTTP 处理器
+//!
+//! 处理：homefeed/recommend
 
 use axum::{
     extract::State,
@@ -14,12 +14,12 @@ use crate::server::AppState;
 
 
 // ============================================================================
-// Handlers
+// 处理器
 // ============================================================================
 
-/// 页面-主页发现-推荐 (内部接口)
-/// 
-/// 此接口从属于 /api/feed/homefeed/{category}，不单独在 Swagger 中显示
+/// 页面-主页发现-推荐（内部接口）
+///
+/// 本接口从属于 /api/feed/homefeed/{category}，不单独在 Swagger 中展示
 /// 获取小红书主页推荐内容流
 pub async fn homefeed_recommend_handler(
     State(state): State<Arc<AppState>>,

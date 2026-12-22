@@ -1,0 +1,33 @@
+[package]
+name = "xhs-signer"
+version = "0.1.0"
+edition = "2021"
+description = "Pure Rust port of xhshow: xiaohongshu Web signature generator (XYS / XYW / x-rap-param / x-s-common)"
+
+[lib]
+name = "xhs_signer"
+path = "src/lib.rs"
+
+[dependencies]
+# Hashes
+md-5 = "0.10"
+xxhash-rust = { version = "0.8", features = ["xxh32"] }
+
+# Encoding
+base64 = "0.22"
+hex = "0.4"
+
+# xrap envelope
+flate2 = "1"
+
+# Random
+rand = "0.8"
+
+# Serialization (compact, insertion-ordered)
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+thiserror = "1"
+
+[dev-dependencies]
+# (intentionally empty — anchor tests live inside modules)

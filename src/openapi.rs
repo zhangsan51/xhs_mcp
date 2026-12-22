@@ -1,6 +1,6 @@
-//! OpenAPI Documentation Definition
-//! 
-//! Contains the ApiDoc struct with all schema and path registrations.
+//! OpenAPI 文档定义
+//!
+//! 包含 ApiDoc 结构体，汇总注册所有 schema 与 path。
 
 use utoipa::OpenApi;
 
@@ -21,7 +21,7 @@ use crate::{
         likes::{LikesResponse, LikesData},
     },
     api::login::{GuestInitResponse, CreateQrCodeResponse, PollStatusResponse, QrCodeStatusData, LoginInfo},
-    api::note::detail::{NoteDetailRequest, NoteDetailResponse},
+    api::note::detail::{NoteDetailRequest, NoteDetailResponse, NoteByShareUrlRequest},
     api::media::{
         video::{VideoRequest, VideoResponse, VideoData, VideoItem},
         images::{ImagesRequest, ImagesResponse, ImagesData, ImageItem},
@@ -42,6 +42,11 @@ use crate::{
 
 #[derive(OpenApi)]
 #[openapi(
+    info(
+        title = "xhs_mcp API",
+        version = "0.1.0",
+        description = "小红书 Web API（同时提供 xhs-mcp MCP stdio 工具集）"
+    ),
     paths(
         search_handlers::query_trending_handler,
         search_handlers::search_recommend_handler,
@@ -50,12 +55,14 @@ use crate::{
         search_handlers::search_filter_handler,
         search_handlers::search_user_handler,
         user_handlers::user_me_handler,
+        user_handlers::user_profile_handler,
         auth_handlers::guest_init_handler,
         auth_handlers::create_qrcode_handler,
         auth_handlers::poll_qrcode_status_handler,
         api::feed::category::get_category_feed,
         api::note::page::get_note_page,
         api::note::detail::get_note_detail,
+        api::note::detail::get_note_detail_by_share_url,
         notification_handlers::mentions_handler,
         notification_handlers::connections_handler,
         notification_handlers::likes_handler,
@@ -77,11 +84,12 @@ use crate::{
             SearchFilterResponse, SearchFilterData, FilterItem, FilterTag,
             SearchUserRequest, SearchUserResponse, SearchUserData, SearchUserItem,
             UserMeResponse, UserInfo,
+            crate::handlers::user::UserProfileRequest,
             MentionsResponse, MentionsData,
             ConnectionsResponse, ConnectionsData,
             LikesResponse, LikesData,
             HomefeedRequest, HomefeedResponse, HomefeedData, HomefeedItem, NoteCard, NoteUser, NoteCover, CoverImageInfo, InteractInfo, NoteVideo, VideoCapa,
-            NoteDetailRequest, NoteDetailResponse,
+            NoteDetailRequest, NoteDetailResponse, NoteByShareUrlRequest,
             VideoRequest, VideoResponse, VideoData, VideoItem,
             ImagesRequest, ImagesResponse, ImagesData, ImageItem,
             DownloadRequest, DownloadResponse, DownloadData,

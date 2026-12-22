@@ -1,6 +1,6 @@
-//! JSON file-based credential storage
+//! 基于 JSON 文件的凭据存储
 //!
-//! Stores credentials in `cookie.json` in the project root directory.
+//! 把凭据存放在项目根目录的 `cookie.json` 中。
 
 use anyhow::Result;
 use std::path::PathBuf;
@@ -10,28 +10,28 @@ use super::credentials::UserCredentials;
 
 
 
-/// JSON file-based credential storage
+/// 基于 JSON 文件的凭据存储
 pub struct CredentialStorage {
     file_path: PathBuf,
 }
 
 impl CredentialStorage {
-    /// Create a new storage instance
+    /// 新建一个存储实例
     pub async fn new(file_path: PathBuf) -> Result<Self> {
-        info!("Using JSON credential storage: {}", file_path.display());
+        info!("使用 JSON 凭据存储: {}", file_path.display());
         Ok(Self { file_path })
     }
-    
-    /// Get the currently active (valid) credentials
+
+    /// 取出当前处于有效状态的凭据
     pub async fn get_active_credentials(&self) -> Result<Option<UserCredentials>> {
         if !self.file_path.exists() {
-            info!("No cookie.json found");
+            info!("未找到 cookie.json 文件");
             return Ok(None);
         }
-        
+
         let content = tokio::fs::read_to_string(&self.file_path).await?;
         let creds: UserCredentials = serde_json::from_str(&content)?;
-        
+
         if creds.is_valid {
             info!("Found active credentials for user: {}", creds.user_id);
             Ok(Some(creds))
@@ -40,56 +40,31 @@ impl CredentialStorage {
             Ok(None)
         }
     }
-    
-    /// Save or update credentials
+
+    /// 保存或更新凭据
     pub async fn save_credentials(&self, creds: &UserCredentials) -> Result<()> {
         let content = serde_json::to_string_pretty(creds)?;
         tokio::fs::write(&self.file_path, content).await?;
         info!("Saved credentials for user: {} to {}", creds.user_id, self.file_path.display());
         Ok(())
     }
-    
-    /// Mark all credentials as invalid
+
+    /// 把所有凭据标记为失效
     pub async fn invalidate_all(&self) -> Result<()> {
         if !self.file_path.exists() {
             return Ok(());
         }
-        
+
         let content = tokio::fs::read_to_string(&self.file_path).await?;
         let mut creds: UserCredentials = serde_json::from_str(&content)?;
-        
+
         if creds.is_valid {
             creds.invalidate();
             let content = serde_json::to_string_pretty(&creds)?;
             tokio::fs::write(&self.file_path, content).await?;
             warn!("Invalidated credentials for user: {}", creds.user_id);
         }
-        
+
         Ok(())
-    }
-    
-    /// Invalidate credentials for a specific user (same as invalidate_all for single-user storage)
-    pub async fn invalidate_user(&self, user_id: &str) -> Result<()> {
-        if !self.file_path.exists() {
-            return Ok(());
-        }
-        
-        let content = tokio::fs::read_to_string(&self.file_path).await?;
-        let mut creds: UserCredentials = serde_json::from_str(&content)?;
-        
-        if creds.user_id == user_id && creds.is_valid {
-            creds.invalidate();
-            let content = serde_json::to_string_pretty(&creds)?;
-            tokio::fs::write(&self.file_path, content).await?;
-            warn!("Invalidated credentials for user: {}", user_id);
-        }
-        
-        Ok(())
-    }
-    
-    /// Get API signature for a specific endpoint (legacy, returns None for JSON storage)
-    pub async fn get_api_signature(&self, _endpoint: &str) -> Result<Option<super::credentials::ApiSignature>> {
-        // API signatures are not stored in JSON storage (they are generated on-demand via Agent)
-        Ok(None)
     }
 }

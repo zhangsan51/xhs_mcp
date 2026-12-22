@@ -1,18 +1,20 @@
-//! Image URL Extraction API
+//! 图片地址解析接口
 //!
-//! Extracts image download URLs from note details
+//! 从笔记详情中提取图片下载 URL
 
 use crate::api::XhsApiClient;
 use anyhow::{Result, anyhow};
+use rmcp::schemars::{self, JsonSchema};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 /// 图片地址请求参数
 #[derive(Debug, Clone, Deserialize, Serialize, ToSchema)]
+#[derive(JsonSchema)]
 pub struct ImagesRequest {
-    /// 笔记 ID (必填)
+    /// 笔记 ID（必填）
     pub note_id: String,
-    /// xsec_token (必填，从 feed/search 结果获取)
+    /// xsec_token（必填，从 feed/search 结果获取）
     pub xsec_token: String,
 }
 
@@ -47,25 +49,24 @@ pub struct ImagesData {
 /// 单个图片项
 #[derive(Debug, Clone, Deserialize, Serialize, ToSchema)]
 pub struct ImageItem {
-    /// 图片索引 (从1开始)
+    /// 图片索引（从 1 开始）
     pub index: usize,
     /// 图片宽度
     pub width: i32,
     /// 图片高度
     pub height: i32,
-    /// 有水印图片 URL (url_default / WB_DFT)
+    /// 有水印图片 URL（url_default / WB_DFT）
     pub url_watermark: String,
-    /// 无水印图片 URL (url_pre / WB_PRV)
+    /// 无水印图片 URL（url_pre / WB_PRV）
     pub url_original: String,
 }
 
 /// 获取图片下载地址
 ///
-/// 从笔记详情中提取所有图片的下载 URL
-/// 返回有水印和无水印两个版本
+/// 从笔记详情中提取所有图片的下载 URL，同时返回有水印与无水印两个版本
 pub async fn get_image_urls(api: &XhsApiClient, req: ImagesRequest) -> Result<ImagesResponse> {
     let path = "/api/sns/web/v1/feed";
-    
+
     // 构造请求体
     let payload = serde_json::json!({
         "source_note_id": req.note_id,
@@ -74,10 +75,10 @@ pub async fn get_image_urls(api: &XhsApiClient, req: ImagesRequest) -> Result<Im
         "xsec_token": req.xsec_token,
         "extra": {"need_body_topic": "1"}
     });
-    
+
     let text = api.post_algo(path, payload).await?;
     let raw: serde_json::Value = serde_json::from_str(&text)?;
-    
+
     // 检查响应状态
     if raw.get("success").and_then(|v| v.as_bool()) != Some(true) {
         let msg = raw.get("msg").and_then(|v| v.as_str()).unwrap_or("Unknown error");
@@ -87,13 +88,13 @@ pub async fn get_image_urls(api: &XhsApiClient, req: ImagesRequest) -> Result<Im
             data: None,
         });
     }
-    
-    // 提取笔记卡片
+
+    // 取出笔记卡片
     let note_card = raw
         .pointer("/data/items/0/note_card")
         .ok_or_else(|| anyhow!("No note_card found in response"))?;
-    
-    // 检查笔记类型 (normal = 图文笔记)
+
+    // 检查笔记类型（normal = 图文笔记）
     let note_type = note_card.get("type").and_then(|v| v.as_str()).unwrap_or("");
     if note_type == "video" {
         return Ok(ImagesResponse {
@@ -102,7 +103,7 @@ pub async fn get_image_urls(api: &XhsApiClient, req: ImagesRequest) -> Result<Im
             data: None,
         });
     }
-    
+
     // 提取基本信息
     let title = note_card.get("title").and_then(|v| v.as_str()).unwrap_or("").to_string();
     let author = note_card
@@ -111,10 +112,10 @@ pub async fn get_image_urls(api: &XhsApiClient, req: ImagesRequest) -> Result<Im
         .unwrap_or("")
         .to_string();
     let desc = note_card.get("desc").and_then(|v| v.as_str()).map(|s| s.to_string());
-    
-    // 提取图片列表
+
+    // 收集图片列表
     let mut images = Vec::new();
-    
+
     if let Some(image_list) = note_card.get("image_list").and_then(|v| v.as_array()) {
         for (idx, img) in image_list.iter().enumerate() {
             if let Some(item) = parse_image_item(img, idx + 1) {
@@ -122,7 +123,7 @@ pub async fn get_image_urls(api: &XhsApiClient, req: ImagesRequest) -> Result<Im
             }
         }
     }
-    
+
     if images.is_empty() {
         return Ok(ImagesResponse {
             success: false,
@@ -130,7 +131,7 @@ pub async fn get_image_urls(api: &XhsApiClient, req: ImagesRequest) -> Result<Im
             data: None,
         });
     }
-    
+
     Ok(ImagesResponse {
         success: true,
         msg: None,
@@ -149,8 +150,8 @@ pub async fn get_image_urls(api: &XhsApiClient, req: ImagesRequest) -> Result<Im
 fn parse_image_item(img: &serde_json::Value, index: usize) -> Option<ImageItem> {
     let width = img.get("width")?.as_i64()? as i32;
     let height = img.get("height")?.as_i64()? as i32;
-    
-    // 优先从 url_pre / url_default 获取
+
+    // 优先从 url_pre / url_default 取
     let url_original = img.get("url_pre")
         .and_then(|v| v.as_str())
         .filter(|s| !s.is_empty())
@@ -164,7 +165,7 @@ fn parse_image_item(img: &serde_json::Value, index: usize) -> Option<ImageItem> 
                 .and_then(|item| item.get("url").and_then(|v| v.as_str()))
         })?
         .to_string();
-    
+
     let url_watermark = img.get("url_default")
         .and_then(|v| v.as_str())
         .filter(|s| !s.is_empty())
@@ -178,7 +179,7 @@ fn parse_image_item(img: &serde_json::Value, index: usize) -> Option<ImageItem> 
                 .and_then(|item| item.get("url").and_then(|v| v.as_str()))
         })?
         .to_string();
-    
+
     Some(ImageItem {
         index,
         width,

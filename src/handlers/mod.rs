@@ -1,6 +1,6 @@
-//! HTTP Handlers Module
-//! 
-//! This module contains all HTTP request handlers organized by domain.
+//! HTTP 处理器模块
+//!
+//! 按业务域组织所有 HTTP 请求处理器。
 
 pub mod search;
 pub mod auth;
@@ -10,7 +10,7 @@ pub mod feed;
 pub mod media;
 pub mod creator;
 
-// Re-export all handlers for convenient access
+// 重新导出所有 handler，方便上层引用
 pub use search::*;
 pub use auth::*;
 pub use notification::*;

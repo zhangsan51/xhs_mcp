@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-/// Homefeed request body - 主页发现请求参数
+/// Homefeed 请求体 - 主页发现请求参数
 /// 
 /// 详细分页规则请参阅 `doc/homefeed_pagination.md`
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
@@ -41,19 +41,19 @@ pub struct HomefeedRequest {
     /// 未读数量 (可设为0)
     #[serde(default)]
     pub unread_note_count: i32,
-    /// 频道标识 (如 homefeed.fashion_v3)
+    /// 频道标识（如 homefeed.fashion_v3）
     #[serde(default = "default_category")]
     pub category: String,
-    /// 搜索关键词 (Feed模式留空)
+    /// 搜索关键词（Feed 模式下留空）
     #[serde(default)]
     pub search_key: String,
     /// 期望返回数量 (实际由服务端决定，建议18)
     #[serde(default = "default_need_num")]
     pub need_num: i32,
-    /// 图片格式 (建议 ["jpg","webp","avif"])
+    /// 图片格式（建议 ["jpg","webp","avif"]）
     #[serde(default = "default_image_formats")]
     pub image_formats: Vec<String>,
-    /// 是否过滤图片 (建议 false)
+    /// 是否过滤图片（建议 false）
     #[serde(default)]
     pub need_filter_image: bool,
 }
@@ -83,7 +83,7 @@ impl Default for HomefeedRequest {
     }
 }
 
-/// Homefeed response - 主页发现响应
+/// Homefeed 响应 - 主页发现响应
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 #[schema(example = json!({
     "code": 0,
@@ -126,13 +126,13 @@ pub struct HomefeedData {
 pub struct HomefeedItem {
     /// 笔记ID
     pub id: String,
-    /// 模型类型 (note)
+    /// 模型类型（note）
     #[serde(default)]
     pub model_type: Option<String>,
     /// 追踪ID
     #[serde(default)]
     pub track_id: Option<String>,
-    /// 安全Token
+    /// 安全令牌
     #[serde(default)]
     pub xsec_token: Option<String>,
     /// 是否忽略
@@ -153,7 +153,7 @@ pub struct HomefeedItem {
     "interact_info": {}
 }))]
 pub struct NoteCard {
-    /// 笔记类型 (normal, video)
+    /// 笔记类型（normal、video）
     #[serde(rename = "type")]
     #[serde(default)]
     pub note_type: Option<String>,
@@ -194,7 +194,7 @@ pub struct NoteUser {
     /// 头像URL
     #[serde(default)]
     pub avatar: Option<String>,
-    /// 安全Token
+    /// 安全令牌
     #[serde(default)]
     pub xsec_token: Option<String>,
 }

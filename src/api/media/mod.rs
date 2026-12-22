@@ -1,6 +1,6 @@
-//! Media API Module
+//! 媒体相关接口模块
 //!
-//! Handles media file operations: video URL extraction, image URL extraction, file download
+//! 处理媒体文件相关操作：视频地址解析、图片地址解析、文件下载
 
 pub mod video;
 pub mod images;

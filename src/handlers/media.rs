@@ -1,6 +1,6 @@
-//! Media HTTP Handlers
+//! 媒体相关 HTTP 处理器
 //!
-//! Handles: video URL extraction, image URL extraction, media download
+//! 处理：视频地址解析、图片地址解析、媒体下载
 
 use axum::{
     extract::State,
@@ -13,7 +13,7 @@ use crate::api::media;
 use crate::server::AppState;
 
 // ============================================================================
-// Handlers
+// 处理器
 // ============================================================================
 
 /// 获取视频下载地址
@@ -48,7 +48,7 @@ pub async fn video_handler(
 /// 获取图片下载地址
 ///
 /// 从图文笔记中提取所有图片的下载 URL
-/// 返回有水印 (url_watermark) 和无水印 (url_original) 两个版本
+/// 同时返回有水印（url_watermark）和无水印（url_original）两个版本
 #[utoipa::path(
     post,
     path = "/api/note/images",
