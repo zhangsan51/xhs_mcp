@@ -3,7 +3,7 @@
 //! 将现有小红书 API 封装为 27 个 MCP tools，复用 `AppState` 登录状态。
 
 use std::io::Cursor;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use base64::Engine as _;
 use rmcp::{
@@ -90,31 +90,44 @@ fn render_qr_png_base64(text: &str) -> anyhow::Result<String> {
     Ok(base64::engine::general_purpose::STANDARD.encode(bytes))
 }
 
-/// 二维码工具的统一返回：成功且对应 URL 存在时，返回 JSON 文本 + PNG 图片块。
-fn qr_result<T: Serialize>(resp: T, url_field: &str) -> CallToolResult {
-    let value = match serde_json::to_value(resp) {
-        Ok(value) => value,
-        Err(e) => return tool_error(e),
+/// 把二维码 PNG 嵌入本地 HTML，供默认浏览器直接展示。
+fn write_qr_page(png_base64: &str, hint: &str) -> anyhow::Result<std::path::PathBuf> {
+    use std::hash::{Hash, Hasher};
+
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    png_base64.hash(&mut hasher);
+    let dir = std::env::temp_dir().join("xhs-mcp");
+    std::fs::create_dir_all(&dir)?;
+    let path = dir.join(format!("qr-{:016x}.html", hasher.finish()));
+    let html = format!(
+        "<!doctype html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"utf-8\">\n\
+<title>小红书登录二维码</title>\n<style>\n\
+html,body{{height:100%;margin:0}}\n\
+body{{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#fff;color:#222;font-family:system-ui,sans-serif}}\n\
+img{{width:min(80vmin,480px);height:min(80vmin,480px);image-rendering:pixelated}}\n\
+</style>\n</head>\n<body>\n<img src=\"data:image/png;base64,{png_base64}\" alt=\"登录二维码\">\n\
+<p>{hint}</p>\n</body>\n</html>\n"
+    );
+    std::fs::write(&path, html)?;
+    Ok(path)
+}
+
+fn open_path_in_default_browser(path: &std::path::Path) -> anyhow::Result<()> {
+    #[cfg(target_os = "windows")]
+    let status = {
+        let path_str = path.to_string_lossy();
+        std::process::Command::new("cmd")
+            .args(["/C", "start", "", path_str.as_ref()])
+            .status()?
     };
-    let success = value.get("success").and_then(Value::as_bool) == Some(true);
-    let url = value.get(url_field).and_then(Value::as_str);
-    if success {
-        if let Some(url) = url {
-            let text = match serde_json::to_string(&value) {
-                Ok(text) => text,
-                Err(e) => return tool_error(e),
-            };
-            let png = match render_qr_png_base64(url) {
-                Ok(png) => png,
-                Err(e) => return tool_error(format!("生成二维码图片失败: {e}")),
-            };
-            return CallToolResult::success(vec![
-                ContentBlock::text(text),
-                ContentBlock::image(png, "image/png"),
-            ]);
-        }
+    #[cfg(target_os = "macos")]
+    let status = std::process::Command::new("open").arg(path).status()?;
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let status = std::process::Command::new("xdg-open").arg(path).status()?;
+    if !status.success() {
+        anyhow::bail!("启动默认浏览器失败: {status}");
     }
-    value_result(value)
+    Ok(())
 }
 
 // ============================================================================
@@ -191,11 +204,71 @@ impl FeedCategoryParams {
 #[derive(Clone)]
 pub struct XhsMcpServer {
     state: Arc<AppState>,
+    last_opened_qr: Arc<Mutex<Option<String>>>,
 }
 
 impl XhsMcpServer {
     pub fn new(state: Arc<AppState>) -> Self {
-        Self { state }
+        Self {
+            state,
+            last_opened_qr: Arc::new(Mutex::new(None)),
+        }
+    }
+
+    /// 二维码工具的统一返回：成功且对应 URL 存在时，返回 JSON 文本 + PNG 图片块，
+    /// 并在默认浏览器打开二维码页面（同一 URL 只打开一次）。
+    fn qr_result<T: Serialize>(&self, resp: T, url_field: &str) -> CallToolResult {
+        let value = match serde_json::to_value(resp) {
+            Ok(value) => value,
+            Err(e) => return tool_error(e),
+        };
+        let success = value.get("success").and_then(Value::as_bool) == Some(true);
+        let url = value.get(url_field).and_then(Value::as_str);
+        if success {
+            if let Some(url) = url {
+                let text = match serde_json::to_string(&value) {
+                    Ok(text) => text,
+                    Err(e) => return tool_error(e),
+                };
+                let png = match render_qr_png_base64(url) {
+                    Ok(png) => png,
+                    Err(e) => return tool_error(format!("生成二维码图片失败: {e}")),
+                };
+                self.open_qr_in_browser_once(url, &png, url_field);
+                return CallToolResult::success(vec![
+                    ContentBlock::text(text),
+                    ContentBlock::image(png, "image/png"),
+                ]);
+            }
+        }
+        value_result(value)
+    }
+
+    fn open_qr_in_browser_once(&self, url: &str, png_base64: &str, url_field: &str) {
+        let mut last = self
+            .last_opened_qr
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        if last.as_deref() == Some(url) {
+            return;
+        }
+        *last = Some(url.to_string());
+
+        let hint = if url_field == "verify_url" {
+            "请使用小红书 App 扫码完成二次验证"
+        } else {
+            "请使用小红书 App 扫码并确认登录"
+        };
+        match write_qr_page(png_base64, hint).and_then(|path| {
+            open_path_in_default_browser(&path)?;
+            Ok(path)
+        }) {
+            Ok(path) => tracing::info!("已在默认浏览器打开二维码页面: {}", path.display()),
+            Err(e) => {
+                tracing::warn!("无法在默认浏览器打开二维码页面: {e}");
+                *last = None;
+            }
+        }
     }
 }
 
@@ -398,16 +471,16 @@ impl XhsMcpServer {
         Ok(json_result(Ok(resp)))
     }
 
-    #[tool(description = "创建登录二维码；成功时额外返回 image/png 图片内容")]
+    #[tool(description = "创建登录二维码；成功时额外返回 image/png 图片内容，并在默认浏览器打开")]
     pub async fn xhs_auth_qrcode_create(&self) -> Result<CallToolResult, ErrorData> {
         let resp = handlers::auth::run_qrcode_create(&self.state).await;
-        Ok(qr_result(resp, "qr_url"))
+        Ok(self.qr_result(resp, "qr_url"))
     }
 
-    #[tool(description = "轮询二维码状态；出现 verify_url 时额外返回二次验证二维码 image/png")]
+    #[tool(description = "轮询二维码状态；出现 verify_url 时额外返回二次验证二维码 image/png，并在默认浏览器打开")]
     pub async fn xhs_auth_qrcode_status(&self) -> Result<CallToolResult, ErrorData> {
         let resp = handlers::auth::run_qrcode_status(&self.state).await;
-        Ok(qr_result(resp, "verify_url"))
+        Ok(self.qr_result(resp, "verify_url"))
     }
 
     // ---------------- 创作者中心 ----------------
@@ -418,13 +491,13 @@ impl XhsMcpServer {
         Ok(json_result(Ok(resp)))
     }
 
-    #[tool(description = "申请创作者登录二维码；成功时额外返回 image/png 图片内容")]
+    #[tool(description = "申请创作者登录二维码；成功时额外返回 image/png 图片内容，并在默认浏览器打开")]
     pub async fn xhs_creator_qrcode_create(
         &self,
         Parameters(p): Parameters<CreatorQrcodeCreateRequest>,
     ) -> Result<CallToolResult, ErrorData> {
         let resp = handlers::creator::run_creator_qrcode_create(&p.cookies).await;
-        Ok(qr_result(resp, "qr_url"))
+        Ok(self.qr_result(resp, "qr_url"))
     }
 
     #[tool(description = "轮询创作者登录状态")]
